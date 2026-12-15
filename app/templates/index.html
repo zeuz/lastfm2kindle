@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"{% if dark %} class="dark"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<noscript><meta http-equiv="refresh" content="{{ refresh * 2 }}"></noscript>
+<title>{% if track %}{{ track.title }} - {{ track.artist }}{% else %}Now playing{% endif %}</title>
+<style>
+  /* Black and white, no animations or flexbox: the Kindle browser is old. */
+  body { margin: 0; padding: 4%; background: #fff; color: #000;
+         font-family: Georgia, serif; font-size: 1.15em; line-height: 1.4; }
+  .status { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.1em; }
+  .header { border-bottom: 3px solid #000; padding-bottom: 0.6em; overflow: hidden; }
+  .cover { float: right; width: 34%; max-width: 300px; margin: 0 0 0.6em 0.8em;
+           -webkit-filter: grayscale(100%); filter: grayscale(100%); }
+  h1 { font-size: 1.8em; line-height: 1.15; margin: 0.2em 0; }
+  h2 { font-size: 1em; text-transform: uppercase; margin: 1.2em 0 0.3em; }
+  .artist { font-size: 1.3em; margin: 0; }
+  .album { font-style: italic; margin: 0.2em 0 0; }
+  p { margin: 0.3em 0; }
+  .source { font-size: 0.7em; color: #444; }
+  a { color: #000; }
+  .toolbar { text-align: right; margin-bottom: 0.5em; }
+  .toolbar button { font-family: Georgia, serif; font-size: 0.8em; padding: 0.6em 1em;
+                    background: #fff; color: #000; border: 2px solid #000; }
+  html.dark, .dark body, .dark .toolbar button { background: #000; color: #fff; }
+  .dark .header, .dark .toolbar button { border-color: #fff; }
+  .dark a { color: #fff; }
+  .dark .source { color: #bbb; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button type="button" id="theme">{{ "Light mode" if dark else "Dark mode" }}</button>
+</div>
+{% if error %}
+  <h1>{{ error }}</h1>
+{% elif not track %}
+  <h1>No scrobbles yet.</h1>
+{% else %}
+  <div class="header">
+    {% if track.cover %}
+    <img class="cover" alt="" src="/cover?id={{ id }}{% if key %}&amp;key={{ key|urlencode }}{% endif %}">
+    {% endif %}
+    <div class="status">{{ "Now playing" if track.playing else "Last played" }}</div>
+    <h1>{{ track.title }}</h1>
+    <p class="artist">{{ track.artist }}</p>
+    {% if track.album %}<p class="album">{{ track.album }}</p>{% endif %}
+  </div>
+
+  {% for heading, item in [("The artist", info.artist), ("The album", info.album), ("Fun fact", info.fact)] %}
+    {% if item %}
+    <h2>{{ heading }}</h2>
+    <p>{{ item.text }}</p>
+    <p class="source">Source: {{ item.source }}</p>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+<p class="source"><a href="/{% if key %}?key={{ key|urlencode }}{% endif %}">Refresh</a></p>
+
+<script>
+// The choice is kept in a cookie so it survives reloads.
+(function () {
+  var button = document.getElementById("theme");
+  button.onclick = function () {
+    var dark = document.documentElement.className !== "dark";
+    document.documentElement.className = dark ? "dark" : "";
+    button.innerHTML = dark ? "Light mode" : "Dark mode";
+    var expires = new Date(new Date().getTime() + 365 * 24 * 3600 * 1000);
+    document.cookie = "theme=" + (dark ? "dark" : "light") +
+      "; expires=" + expires.toUTCString() + "; path=/";
+  };
+}());
+</script>
+
+<script>
+// ES5 on purpose. Reloads only when the track changes, to avoid flashing.
+(function () {
+  var current = {{ id|tojson }};
+  var key = {{ key|tojson }};
+  function check() {
+    var x = new XMLHttpRequest();
+    x.open("GET", "/status?t=" + new Date().getTime() +
+           (key ? "&key=" + encodeURIComponent(key) : ""), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      if (x.status === 200) {
+        try {
+          if (JSON.parse(x.responseText).id !== current) {
+            window.location.reload();
+            return;
+          }
+        } catch (e) {}
+      }
+      setTimeout(check, {{ refresh * 1000 }});
+    };
+    x.send();
+  }
+  setTimeout(check, {{ refresh * 1000 }});
+}());
+</script>
+</body>
+</html>

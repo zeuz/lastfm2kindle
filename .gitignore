@@ -1,0 +1,24 @@
+# Secrets (.env.example is versioned)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# AWS SAM (samconfig.toml may store deployment parameters)
+.aws-sam/
+samconfig.toml
+
+# Editors, system files and logs
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.log

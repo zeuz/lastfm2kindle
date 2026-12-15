@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: lastfm2kindle on AWS Lambda with a Function URL
+
+Parameters:
+  FeedUrl:
+    Type: String
+    Default: ""
+    Description: RSS feed (no API key). Leave empty to use the Last.fm API
+  LastfmUser:
+    Type: String
+    Default: ""
+  LastfmApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+  AccessToken:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    AllowedPattern: "[A-Za-z0-9_-]+"
+    Description: Key for the URL (openssl rand -hex 16)
+
+Resources:
+  Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          FEED_URL: !Ref FeedUrl
+          LASTFM_USER: !Ref LastfmUser
+          LASTFM_API_KEY: !Ref LastfmApiKey
+          ACCESS_TOKEN: !Ref AccessToken
+          REFRESH_SECONDS: "30"
+      FunctionUrlConfig:
+        AuthType: NONE
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: .
+      DockerTag: lambda
+      DockerBuildTarget: lambda
+
+Outputs:
+  Url:
+    Description: Open on the Kindle adding ?key=YOUR_ACCESS_TOKEN
+    Value: !GetAtt FunctionUrl.FunctionUrl
